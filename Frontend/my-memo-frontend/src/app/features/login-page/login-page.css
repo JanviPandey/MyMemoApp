@@ -1,0 +1,80 @@
+.preview-img {
+     width:90px;
+  height:90px;
+  border-radius:50%;
+  object-fit:cover;
+  display:block;
+  margin:0 auto 18px;
+
+}
+/* .upload{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  overflow:hidden;
+
+  margin:0 auto 18px;
+
+  border:2px dashed rgba(255,255,255,0.3);
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  cursor:pointer;
+  transition:0.3s;
+
+  position:relative;
+  background:#111827;
+} */
+
+/* .register-form{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.upload{
+  margin:20px auto;
+} */
+.upload:hover {
+  transform: scale(1.05);
+  border-color: #00e5ff;
+}
+
+.camera-icon {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: #000;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+
+.register-form{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.upload{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  margin:0 auto 18px;
+  border:2px dashed rgba(255,255,255,0.3);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  overflow:hidden;
+}
+
+.input{
+  width:100%;
+}

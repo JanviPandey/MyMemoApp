@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MY MEMO</title>
+
+    <style>
+      *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family:Inter, sans-serif;
+      }
+
+      body{
+        height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        background:#0b0f1a;
+        color:white;
+      }
+
+      /* BACKGROUND GLOW */
+      body::before{
+        content:"";
+        position:absolute;
+        width:500px;
+        height:500px;
+        background:radial-gradient(circle,#8a2be2,transparent);
+        filter:blur(120px);
+        top:-120px;
+        left:-120px;
+        opacity:0.5;
+      }
+
+      /* WRAPPER */
+      .wrapper{
+        width:850px;
+        height:520px;
+        display:flex;
+        border-radius:20px;
+        overflow:hidden;
+        background:rgba(255,255,255,0.03);
+        backdrop-filter:blur(20px);
+        border:1px solid rgba(255,255,255,0.08);
+      }
+
+      /* LEFT */
+      .left{
+        flex:1;
+        padding:60px;
+      }
+
+      .left h1{
+        font-size:28px;
+        margin-bottom:10px;
+      }
+
+      .left p{
+        opacity:0.6;
+        font-size:14px;
+        line-height:1.6;
+      }
+
+      /* RIGHT */
+      .right{
+        flex:1;
+        padding:50px;
+      }
+
+      /* HIDE RADIO */
+      input[type="radio"]{
+        display:none;
+      }
+
+      /* TITLE */
+      .title{
+        font-size:20px;
+        margin-bottom:18px;
+      }
+
+      /* TOGGLE */
+      .toggle{
+        display:flex;
+        background:rgba(255,255,255,0.05);
+        border-radius:10px;
+        margin-bottom:25px;
+        overflow:hidden;
+      }
+
+      .toggle label{
+        flex:1;
+        text-align:center;
+        padding:10px;
+        cursor:pointer;
+      }
+
+      /* ACTIVE TAB */
+      #login:checked ~ .wrapper .toggle label[for="login"],
+      #register:checked ~ .wrapper .toggle label[for="register"]{
+        background:linear-gradient(90deg,#00e5ff,#8a2be2);
+      }
+
+      /* FORMS */
+      .form{
+        display:none;
+      }
+
+      /* SHOW LOGIN */
+      #login:checked ~ .wrapper .login-form{
+        display:block;
+      }
+
+      /* SHOW REGISTER */
+      #register:checked ~ .wrapper .register-form{
+        display:block;
+      }
+
+      /* INPUTS */
+      .input{
+        margin-bottom:12px;
+      }
+
+      .input input{
+        width:100%;
+        padding:14px;
+        border-radius:10px;
+        border:1px solid rgba(255,255,255,0.1);
+        background:rgba(255,255,255,0.03);
+        color:white;
+        outline:none;
+      }
+
+      /* FOCUS */
+      .input input:focus{
+        border-color:#00e5ff;
+        box-shadow:0 0 10px rgba(0,229,255,0.2);
+      }
+
+      /* UPLOAD */
+      .upload{
+        width:90px;
+        height:90px;
+        border-radius:50%;
+        margin:0 auto 18px;
+        border:2px dashed rgba(255,255,255,0.3);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        cursor:pointer;
+        transition:0.3s;
+      }
+
+      .upload:hover{
+        border-color:#00e5ff;
+        box-shadow:0 0 15px rgba(0,229,255,0.3);
+      }
+
+      /* BUTTON */
+      button{
+        width:100%;
+        padding:14px;
+        border:none;
+        border-radius:10px;
+        background:linear-gradient(90deg,#00e5ff,#8a2be2);
+        color:white;
+        font-weight:600;
+        cursor:pointer;
+        margin-top:10px;
+      }
+
+      /* SMALL TEXT */
+      .small{
+        text-align:center;
+        margin-top:10px;
+        font-size:12px;
+        opacity:0.6;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- RADIO STATE -->
+    <input type="radio" name="tab" id="login" checked />
+    <input type="radio" name="tab" id="register" />
+
+    <div class="wrapper">
+      <!-- LEFT SIDE -->
+      <div class="left">
+        <h1>MY MEMO</h1>
+        <p>
+          Create AI memes & videos easily. Fast, clean and creative workspace.
+        </p>
+      </div>
+
+      <!-- RIGHT SIDE -->
+      <div class="right">
+        <div class="title">Welcome</div>
+
+        <!-- TOGGLE -->
+        <div class="toggle">
+          <label for="login">Login</label>
+          <label for="register">Register</label>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="form login-form">
+          <div class="input">
+            <input type="text" placeholder="Email or Username" [(ngModel)]="loginData.email" />
+          </div>
+
+          <div class="input">
+            <input type="password" placeholder="Password" [(ngModel)]="loginData.password"/>
+          </div>
+
+          <button (click)="onLogin()">Login</button>
+
+          <div class="small">Forgot password?</div>
+        </div>
+
+        <!-- REGISTER -->
+        <div class="form register-form">
+     
+          <input type="file" (change)="onFileChange($event)" hidden #fileInput />
+          <div *ngIf="previewImage" (click)="fileInput.click()">
+            <img *ngIf="previewImage" [src]="previewImage" class="preview-img" (change)="onFileChange($event)" />
+          </div>
+
+
+<span *ngIf="!previewImage"
+  ><div class="upload" (click)="fileInput.click()">📷</div></span
+>
+
+
+          <div class="input">
+            <input type="text" placeholder="Username" [(ngModel)]="registerData.username"/>
+          </div>
+
+          <div class="input">
+            <input type="email" placeholder="Email" [(ngModel)]="registerData.email" />
+          </div>
+
+          <div class="input">
+            <input type="password" placeholder="Password" [(ngModel)]="registerData.password" />
+          </div>
+
+          <button (click)="onRegisterAccount()">Create Account</button>
+
+          <div class="small">Start creating with MY MEMO</div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

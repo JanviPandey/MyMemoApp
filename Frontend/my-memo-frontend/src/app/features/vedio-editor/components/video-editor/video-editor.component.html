@@ -1,0 +1,585 @@
+<div class="editor-root"
+     (mousemove)="onMouseMove($event)"
+     (mouseup)="onMouseUp()">
+
+  <!-- ═══════════════════════ TOP BAR ═══════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo-wrap">
+        <img src="assets/images/AJlogo.jpg" class="topbar-logo" alt="AJ" />
+      </div>
+      <div class="topbar-brand">
+        <span class="brand-name">MY MEMO</span>
+        <span class="brand-sub">Video Studio</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      @if (hasVideo()) {
+        <span class="file-chip">
+          🎬 {{ activeVideoTrack().file.name }}
+          @if (videoTracks().length > 1) {
+            <span class="clip-count">{{ activeVideoIndex() + 1 }}/{{ videoTracks().length }}</span>
+          }
+        </span>
+      }
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn-ghost" (click)="openVideoPicker()">📂 Open</button>
+      @if (hasVideo()) {
+        <button class="btn-ghost" (click)="openVideoPicker()">➕ Add Clip</button>
+        <button class="btn-export" (click)="showExportModal.set(true)">
+          ⬇ Export
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="editor-body">
+
+    <!-- ═══════════════════════ LEFT SIDEBAR ═══════════════════════ -->
+    <aside class="sidebar-left">
+      @for (tab of [
+        {id: 'filters', icon: '🎨', label: 'Filters'},
+        {id: 'text',    icon: '✏️', label: 'Text'},
+        {id: 'audio',   icon: '🎵', label: 'Audio'},
+        {id: 'effects', icon: '✨', label: 'FX'},
+        {id: 'ai',      icon: '🤖', label: 'AI'}
+      ]; track tab.id) {
+        <button
+          class="sidebar-btn"
+          [class.active]="activePanel() === tab.id"
+          (click)="activePanel.set($any(tab.id))">
+          <span class="sidebar-icon">{{ tab.icon }}</span>
+          <span class="sidebar-label">{{ tab.label }}</span>
+        </button>
+      }
+    </aside>
+
+    <!-- ═══════════════════════ CANVAS AREA ═══════════════════════ -->
+    <main class="canvas-area" (click)="deselectOverlay()">
+
+      <!-- ✅ FIX: Single videoInput — always in DOM, not inside @if -->
+      <input #videoInput type="file" accept="video/mp4,video/webm,video/quicktime"
+             multiple hidden (change)="onVideoFileSelected($event)" />
+
+      <!-- Upload Zone -->
+      @if (!hasVideo()) {
+        <div class="upload-zone"
+             [class.drag-active]="isDraggingOver()"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave($event)"
+             (drop)="onDrop($event)"
+             (click)="openVideoPicker(); $event.stopPropagation()">
+          <div class="upload-graphic">
+            <div class="upload-circle">
+              <span class="upload-play">▶</span>
+            </div>
+            <div class="upload-rings">
+              <div class="ring ring1"></div>
+              <div class="ring ring2"></div>
+            </div>
+          </div>
+          <h2 class="upload-title">Drop your video here</h2>
+          <p class="upload-sub">MP4 · MOV · WEBM &nbsp;·&nbsp; Up to 2GB</p>
+          <button class="upload-btn">Browse Files</button>
+        </div>
+      }
+
+      <!-- Player Area -->
+      @if (hasVideo()) {
+        <div class="player-wrap">
+
+          <div class="video-wrapper" (click)="$event.stopPropagation()">
+
+            <!-- ✅ FIXED: activeVideoTrack()?.url -->
+            <video #videoPlayer
+                   class="video-el"
+                   [src]="activeVideoTrack().url"
+                   preload="metadata">
+            </video>
+
+            <!-- Text Overlays -->
+            @for (overlay of textOverlays(); track overlay.id) {
+              <div class="text-overlay"
+                   [class.overlay-selected]="editorState().selectedOverlayId === overlay.id"
+                   [class.anim-fadeIn]="overlay.animation === 'fadeIn'"
+                   [class.anim-slideIn]="overlay.animation === 'slideIn'"
+                   [class.anim-bounce]="overlay.animation === 'bounce'"
+                   [class.anim-typewriter]="overlay.animation === 'typewriter'"
+                   [class.anim-glow]="overlay.animation === 'glow'"
+                   [style.left.px]="overlay.x"
+                   [style.top.px]="overlay.y"
+                   [style.font-size.px]="overlay.fontSize"
+                   [style.color]="overlay.color"
+                   [style.font-family]="overlay.fontFamily"
+                   (mousedown)="startTextDrag($event, overlay.id); $event.stopPropagation()"
+                   (click)="selectOverlay(overlay.id); $event.stopPropagation()">
+                {{ overlay.text }}
+                @if (editorState().selectedOverlayId === overlay.id) {
+                  <button class="overlay-del" (click)="deleteOverlay(overlay.id, $event)">✕</button>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="controls">
+            <div class="controls-row">
+              <button class="ctrl-btn" (click)="skipBackward()">⏮</button>
+              <button class="ctrl-btn play-pause" (click)="togglePlay()">
+              @if (isPlaying()) {
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+    <rect x="6" y="4" width="4" height="16"/>
+    <rect x="14" y="4" width="4" height="16"/>
+  </svg>
+} @else {
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+    <polygon points="5,3 19,12 5,21"/>
+  </svg>
+}
+              </button>
+              <button class="ctrl-btn" (click)="skipForward()">⏭</button>
+              <span class="time-code">
+                {{ formatTime(currentTime()) }}
+                <span class="time-sep">/</span>
+                {{ formatTime(duration()) }}
+              </span>
+
+              <!-- ✅ NEW: Speed Control -->
+              <div class="speed-row">
+                <span class="speed-label">Speed:</span>
+                @for (s of [0.25, 0.5, 1, 1.5, 2]; track s) {
+                  <button class="speed-btn"
+                          [class.speed-active]="currentSpeed() === s"
+                          (click)="setSpeed(s)">
+                    {{ s }}x
+                  </button>
+                }
+              </div>
+            </div>
+
+   <div class="controls">
+  <div class="controls-row">
+    <!-- existing buttons -->
+  </div>
+
+  <!-- ✅ Progress bar wrapper -->
+
+
+ <input type="range" class="seekbar"
+       [min]="activeVideoTrack() ? activeVideoTrack()!.trimStart : 0"
+       [max]="activeVideoTrack() ? activeVideoTrack()!.trimEnd : duration()"
+       step="0.01"
+       [value]="currentTime()"
+       (input)="seek($event)" />
+</div>
+          </div>
+
+          @if (isExporting()) {
+            <div class="export-bar-wrap">
+              <div class="export-bar" [style.width.%]="exportProgress()"></div>
+              <span class="export-label">Exporting {{ exportProgress() }}%</span>
+            </div>
+          }
+        </div>
+      }
+
+      <canvas #exportCanvas style="display:none"></canvas>
+    </main>
+
+    <!-- ═══════════════════════ RIGHT PANEL ═══════════════════════ -->
+    <aside class="panel-right">
+
+      @if (activePanel() === 'filters') {
+        <div class="panel-body">
+          <div class="panel-header">
+            <h3>🎨 Filters</h3>
+            <button class="reset-btn" (click)="resetFilters()">Reset</button>
+          </div>
+          <div class="ai-grid">
+            @for (f of aiFilters; track f.key) {
+              <button class="ai-card"
+                      [class.ai-active]="filters().aiFilter === f.key"
+                      (click)="updateFilter('aiFilter', $any(f.key))">
+                <span class="ai-icon">{{ f.icon }}</span>
+                <span class="ai-label">{{ f.label }}</span>
+              </button>
+            }
+          </div>
+          <div class="sliders">
+            <div class="slider-row">
+              <label>Brightness</label>
+              <span>{{ filters().brightness }}%</span>
+              <input type="range" min="0" max="200" [value]="filters().brightness"
+                     (input)="updateFilter('brightness', +$any($event.target).value)" />
+            </div>
+            <div class="slider-row">
+              <label>Contrast</label>
+              <span>{{ filters().contrast }}%</span>
+              <input type="range" min="0" max="200" [value]="filters().contrast"
+                     (input)="updateFilter('contrast', +$any($event.target).value)" />
+            </div>
+            <div class="slider-row">
+              <label>Saturation</label>
+              <span>{{ filters().saturation }}%</span>
+              <input type="range" min="0" max="200" [value]="filters().saturation"
+                     (input)="updateFilter('saturation', +$any($event.target).value)" />
+            </div>
+            <div class="slider-row">
+              <label>Blur</label>
+              <span>{{ filters().blur }}px</span>
+              <input type="range" min="0" max="10" step="0.1" [value]="filters().blur"
+                     (input)="updateFilter('blur', +$any($event.target).value)" />
+            </div>
+            <div class="slider-row">
+              <label>Hue</label>
+              <span>{{ filters().hueRotate }}°</span>
+              <input type="range" min="0" max="360" [value]="filters().hueRotate"
+                     (input)="updateFilter('hueRotate', +$any($event.target).value)" />
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (activePanel() === 'text') {
+        <div class="panel-body">
+          <div class="panel-header"><h3>✏️ Text</h3></div>
+          <div class="form-group">
+            <label>Content</label>
+            <input class="form-input" [value]="newText()"
+                   (input)="newText.set($any($event.target).value)"
+                   placeholder="Type something..." />
+          </div>
+          <div class="form-group">
+            <label>Font Family</label>
+            <select class="form-select" [value]="newTextFont()"
+                    (change)="newTextFont.set($any($event.target).value)">
+              @for (f of fonts; track f) {
+                <option [value]="f">{{ f }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group half">
+              <label>Color</label>
+              <input type="color" class="color-pick" [value]="newTextColor()"
+                     (input)="newTextColor.set($any($event.target).value)" />
+            </div>
+            <div class="form-group half">
+              <label>Size {{ newTextSize() }}px</label>
+              <input type="range" min="12" max="120" [value]="newTextSize()"
+                     (input)="newTextSize.set(+$any($event.target).value)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Animation</label>
+            <div class="pill-group">
+              @for (a of textAnimations; track a) {
+                <button class="pill" [class.pill-active]="newTextAnim() === a"
+                        (click)="newTextAnim.set(a)">{{ a }}</button>
+              }
+            </div>
+          </div>
+          <button class="btn-primary" (click)="addText()">+ Add to Video</button>
+          @if (selectedOverlay()) {
+            <div class="selected-edit">
+              <div class="selected-edit-header">
+                <span>📌 Editing Selected</span>
+                <button (click)="deselectOverlay()">✕</button>
+              </div>
+              <div class="form-group">
+                <label>Text</label>
+                <input class="form-input" [value]="selectedOverlay()!.text"
+                       (input)="updateOverlay(selectedOverlay()!.id, 'text', $any($event.target).value)" />
+              </div>
+              <div class="form-group">
+                <label>Color</label>
+                <input type="color" class="color-pick" [value]="selectedOverlay()!.color"
+                       (input)="updateOverlay(selectedOverlay()!.id, 'color', $any($event.target).value)" />
+              </div>
+              <div class="form-group">
+                <label>Size {{ selectedOverlay()!.fontSize }}px</label>
+                <input type="range" min="12" max="120" [value]="selectedOverlay()!.fontSize"
+                       (input)="updateOverlay(selectedOverlay()!.id, 'fontSize', +$any($event.target).value)" />
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activePanel() === 'audio') {
+        <div class="panel-body">
+          <div class="panel-header"><h3>🎵 Audio</h3></div>
+          <button class="btn-primary" (click)="audioInput.click()">+ Add Audio Track</button>
+          <input #audioInput type="file" accept="audio/*" hidden
+                 (change)="onAudioFileSelected($event)" />
+          @for (track of audioTracks(); track track.id) {
+            <div class="audio-card">
+              <div class="audio-name">🎵 {{ track.name }}</div>
+              <div class="slider-row">
+                <label>Vol</label>
+                <span>{{ track.volume }}%</span>
+                <input type="range" min="0" max="100" [value]="track.volume"
+                       (input)="setVolume(track.id, +$any($event.target).value)" />
+              </div>
+              <button class="del-btn" (click)="deleteAudioTrack(track.id)">🗑 Remove</button>
+            </div>
+          }
+          @if (audioTracks().length === 0) {
+            <p class="empty-hint">No audio tracks added yet</p>
+          }
+        </div>
+      }
+
+      @if (activePanel() === 'effects') {
+        <div class="panel-body">
+          <div class="panel-header"><h3>✨ Effects</h3></div>
+          <div class="effects-grid">
+            @for (fx of ['Zoom In','Zoom Out','Pan Left','Pan Right','Shake','Flash','Slow Mo','Reverse']; track fx) {
+              <button class="fx-btn">{{ fx }}</button>
+            }
+          </div>
+          <p class="empty-hint">Select video clip in timeline to apply</p>
+        </div>
+      }
+
+    @if (activePanel() === 'ai') {
+  <div class="panel-body">
+    <div class="panel-header"><h3>🤖 AI Tools</h3></div>
+
+    <!-- Auto Subtitles -->
+    <div class="ai-tool-card">
+      <div class="ai-tool-top">
+        <span class="ai-tool-icon">📝</span>
+        <div class="ai-tool-text">
+          <span class="ai-tool-label">Auto Subtitles</span>
+          <span class="ai-tool-desc">Whisper AI se captions generate karo</span>
+        </div>
+      </div>
+      <button class="btn-ai-action"
+              [disabled]="!hasVideo() || aiLoading() === 'subtitles'"
+              (click)="generateSubtitles()">
+        {{ aiLoading() === 'subtitles' ? '⏳ Generating...' : '▶ Generate' }}
+      </button>
+      @if (subtitles().length > 0) {
+        <div class="subtitle-preview">
+          @for (s of subtitles().slice(0, 3); track s.start) {
+            <span class="subtitle-chip">{{ s.word }}</span>
+          }
+          <span class="subtitle-chip">+{{ subtitles().length }} words</span>
+        </div>
+      }
+    </div>
+
+    <!-- AI Voiceover -->
+    <div class="ai-tool-card">
+      <div class="ai-tool-top">
+        <span class="ai-tool-icon">🗣</span>
+        <div class="ai-tool-text">
+          <span class="ai-tool-label">AI Voiceover</span>
+          <span class="ai-tool-desc">ElevenLabs TTS</span>
+        </div>
+      </div>
+      <textarea class="form-input ai-textarea"
+                [value]="ttsText()"
+                (input)="ttsText.set($any($event.target).value)"
+                placeholder="Type text for voiceover...
+Example: Yaar life itni complicated kyun hai?">
+      </textarea>
+      <div class="form-group">
+        <label>Voice</label>
+        <select class="form-select"
+                [value]="selectedVoice()"
+                (change)="selectedVoice.set($any($event.target).value)">
+          @for (v of voices; track v) {
+            <option [value]="v">{{ v }}</option>
+          }
+        </select>
+      </div>
+      <button class="btn-ai-action"
+              [disabled]="!ttsText() || aiLoading() === 'tts'"
+              (click)="generateVoiceover()">
+        {{ aiLoading() === 'tts' ? '⏳ Generating...' : '▶ Generate Voice' }}
+      </button>
+      @if (voiceoverUrl()) {
+        <audio [src]="voiceoverUrl()!" controls class="audio-preview"></audio>
+      }
+    </div>
+
+    <!-- Background Remove -->
+    <div class="ai-tool-card">
+      <div class="ai-tool-top">
+        <span class="ai-tool-icon">✂️</span>
+        <div class="ai-tool-text">
+          <span class="ai-tool-label">Background Remove</span>
+          <span class="ai-tool-desc">Remove.bg AI</span>
+        </div>
+      </div>
+      <button class="btn-ai-action"
+              (click)="bgInput.click()"
+              [disabled]="aiLoading() === 'bg'">
+        {{ aiLoading() === 'bg' ? '⏳ Processing...' : '📁 Upload Image' }}
+      </button>
+      <input #bgInput type="file" accept="image/*" hidden
+             (change)="removeBackground($event)" />
+      @if (bgRemovedUrl()) {
+        <div class="bg-preview">
+          <img [src]="bgRemovedUrl()!" alt="BG Removed" />
+          <a [href]="bgRemovedUrl()!" download="bg-removed.png"
+             class="btn-ai-action">⬇ Download</a>
+        </div>
+      }
+    </div>
+
+    <!-- Error Message -->
+    @if (aiError()) {
+      <div class="ai-error">⚠️ {{ aiError() }}</div>
+    }
+
+  </div>
+}
+
+    </aside>
+  </div>
+
+  <!-- ═══════════════════════ TIMELINE ═══════════════════════ -->
+@if (hasVideo()) {
+  <section class="timeline-section">
+
+    <!-- ✅ Mobile style trim bar -->
+    @for (track of videoTracks(); track track.id; let i = $index) {
+      @if (activeVideoIndex() === i) {
+        <div class="trim-bar-wrap">
+
+          <!-- Trim timeline -->
+         <div class="trim-timeline" #trimTimeline
+     (mousedown)="onTrimAreaClick($event, track)">
+
+  <!-- Video thumbnail strip -->
+  <div class="trim-strip">
+    @for (f of [1,2,3,4,5,6,7,8,9,10]; track f) {
+      <div class="trim-frame">🎬</div>
+    }
+  </div>
+
+  <!-- Selected region -->
+  <div class="trim-selected"
+       [style.left.%]="getClipLeft(track)"
+       [style.width.%]="getClipWidth(track)">
+  </div>
+
+  <!-- Left handle -->
+  <div class="trim-handle-mobile trim-handle-left"
+       [style.left.%]="getClipLeft(track)"
+       (mousedown)="startTrimLeft($event, track.id); $event.stopPropagation()">
+    <div class="trim-handle-bar"></div>
+  </div>
+
+  <!-- Right handle -->
+  <div class="trim-handle-mobile trim-handle-right"
+       [style.left.%]="getClipLeft(track) + getClipWidth(track)"
+       (mousedown)="startTrimRight($event, track.id); $event.stopPropagation()">
+    <div class="trim-handle-bar"></div>
+  </div>
+
+  <!-- Playhead -->
+  <div class="trim-playhead"
+       [style.left.%]="getProgressPercent()">
+  </div>
+
+</div>
+
+          <!-- Trim action buttons -->
+          <div class="trim-actions">
+            <button class="trim-action-btn" (click)="setTrimStart(i)">
+              <span>⬅</span> Set Start
+              <small>{{ formatTime(track.trimStart) }}</small>
+            </button>
+            <button class="trim-action-btn split-action-btn" 
+                    (click)="splitClip(i)">
+              <span>✂</span> Split
+            </button>
+            <button class="trim-action-btn" (click)="setTrimEnd(i)">
+              Set End <span>➡</span>
+              <small>{{ formatTime(track.trimEnd) }}</small>
+            </button>
+          </div>
+
+        </div>
+      }
+    }
+
+    <!-- Clip thumbnails row -->
+    <div class="clips-row">
+      @for (track of videoTracks(); track track.id; let i = $index) {
+        <div class="clip-thumb"
+             [class.clip-thumb-active]="activeVideoIndex() === i"
+             (click)="switchToClip(i)">
+          <span class="clip-thumb-icon">🎬</span>
+          <span class="clip-thumb-name">{{ track.file.name | slice:0:10 }}</span>
+          <span class="clip-thumb-dur">{{ formatTime(track.trimEnd - track.trimStart) }}</span>
+          <button class="clip-thumb-del" (click)="deleteVideoClip(track.id, $event)">✕</button>
+        </div>
+      }
+
+      <!-- Add clip button -->
+      <div class="clip-thumb clip-add" (click)="openVideoPicker()">
+        <span style="font-size: 24px">+</span>
+        <span class="clip-thumb-name">Add Clip</span>
+      </div>
+    </div>
+
+    <!-- Audio tracks -->
+    @for (track of audioTracks(); track track.id) {
+      <div class="timeline-row">
+        <div class="track-label">🎵 Audio</div>
+        <div class="track-body">
+          <div class="clip clip-audio" style="width: 60%">
+            <span>{{ track.name }}</span>
+          </div>
+        </div>
+      </div>
+    }
+
+  </section>
+}
+
+  <!-- ═══════════════════════ EXPORT MODAL ═══════════════════════ -->
+  @if (showExportModal()) {
+    <div class="modal-backdrop" (click)="showExportModal.set(false)">
+      <div class="modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Export Video</h3>
+          <button (click)="showExportModal.set(false)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Resolution</label>
+            <div class="pill-group">
+              <button class="pill" [class.pill-active]="exportOptions().resolution === '720p'"
+                      (click)="setResolution('720p')">720p HD</button>
+              <button class="pill" [class.pill-active]="exportOptions().resolution === '1080p'"
+                      (click)="setResolution('1080p')">1080p FHD</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Frame Rate</label>
+            <div class="pill-group">
+              @for (fps of [24, 30, 60]; track fps) {
+                <button class="pill" [class.pill-active]="exportOptions().fps === fps"
+                        (click)="setFps($any(fps))">{{ fps }} fps</button>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-ghost" (click)="showExportModal.set(false)">Cancel</button>
+          <button class="btn-export" (click)="startExport()">⬇ Export Now</button>
+        </div>
+      </div>
+    </div>
+  }
+
+</div>

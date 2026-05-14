@@ -1,0 +1,176 @@
+<div class="app-shell">
+
+  <!-- HEADER -->
+  <header class="header">
+   <div class="logo">
+  <div class="logo-icon">
+   <img src="assets/images/AJlogo.jpg" alt="AJlogo">
+  </div>
+  <span class="logo-text">MEME STUDIO</span>
+</div>
+    <div class="header-actions">
+      <button (click)="download()">⬇ Download</button>
+      <button (click)="deleteSelected()">🗑 Delete</button>
+      <button (click)="undo()">↩ Undo</button>
+<button (click)="redo()">↪ Redo</button>
+<button class="save-btn"
+(click)="saveImageToProject()">
+
+💾 Save Image Folder
+
+</button>
+    </div>
+  </header>
+
+  <div class="editor-layout">
+
+    <!-- LEFT TOOLBAR -->
+    <aside class="leftbar">
+      <button (click)="openFilePicker()">
+        <i class="fa fa-image"></i><span>Upload</span>
+      </button>
+      <button (click)="addText()">
+        <i class="fa fa-font"></i><span>Text</span>
+      </button>
+      <button (click)="addEmoji($event)">
+        <i class="fa fa-smile"></i><span>Emoji</span>
+      </button>
+      <button (click)="openFilters()">
+        <i class="fa fa-magic"></i><span>Filters</span>
+      </button>
+    </aside>
+
+    <input type="file" #fileInput accept="image/*"
+           (change)="onImageSelected($event)" hidden />
+
+    <!-- CANVAS -->
+    <main class="canvas-area">
+      <canvas #canvas width="900" height="600"
+              (mousedown)="mouseDown($event)"
+              (mousemove)="mouseMove($event)"
+              (mouseup)="mouseUp()">
+      </canvas>
+      <p class="canvas-hint" *ngIf="pendingTextAdd">
+        👆 Click on the canvas to place your text
+      </p>
+    </main>
+
+    <!-- RIGHT: TEXT PANEL -->
+    <aside class="rightbar" *ngIf="ShowAddbar">
+      <h3>✏️ Text</h3>
+
+      <label>Preview Text</label>
+      <input [(ngModel)]="newTextValue" placeholder="Type something..." />
+
+      <label>Font</label>
+      <select [(ngModel)]="selectedFont">
+        <option *ngFor="let f of fonts">{{ f }}</option>
+      </select>
+
+      <label>Color</label>
+      <input type="color" [(ngModel)]="selectedColor" />
+
+      <label>Size</label>
+      <input type="range" min="10" max="150" [(ngModel)]="fontSize" />
+      <span class="size-label">{{ fontSize }}px</span>
+
+      <button class="place-btn" (click)="addText()">📍 Place on Canvas</button>
+
+      <!-- Selected item editor -->
+      <div *ngIf="selectedItem && !selectedItem.isEmoji" class="selected-editor">
+        <hr />
+        <h4>Selected Text</h4>
+
+        <label>Edit Text</label>
+        <input [(ngModel)]="selectedItem.text" (input)="redraw()" />
+
+        <label>Font</label>
+        <select [(ngModel)]="selectedItem.font" (change)="redraw()">
+          <option *ngFor="let f of fonts">{{ f }}</option>
+        </select>
+
+        <label>Color</label>
+        <input type="color" [(ngModel)]="selectedItem.color" (input)="redraw()" />
+
+        <label>Size</label>
+        <input type="range" min="10" max="150"
+               [(ngModel)]="selectedItem.size" (input)="redraw()" />
+
+        <label>🎬 Animation</label>
+        <div class="anim-pills">
+          <button *ngFor="let a of textAnimations"
+                  [class.active]="selectedItem.animation === a"
+                  (click)="selectedItem.animation = a">
+            {{ a }}
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: EMOJI PANEL -->
+    <aside class="rightbar emoji-bar" *ngIf="ShowEmoji">
+      <h3>😄 Emoji</h3>
+
+      <emoji-picker (emoji-click)="onEmojiClick($event)"></emoji-picker>
+
+      <!-- Emoji controls when one is selected -->
+      <div *ngIf="selectedItem && selectedItem.isEmoji" class="selected-editor">
+        <hr />
+        <h4>Emoji Style</h4>
+
+        <label>Size</label>
+        <input type="range" min="20" max="150"
+               [(ngModel)]="selectedItem.size" (input)="redraw()" />
+        <span class="size-label">{{ selectedItem.size }}px</span>
+
+        <label>Rotate</label>
+        <input type="range" min="0" max="360"
+               [(ngModel)]="selectedItem.emojiRotate" (input)="redraw()" />
+        <span class="size-label">{{ selectedItem.emojiRotate }}°</span>
+
+        <label>Scale</label>
+        <input type="range" min="0.2" max="3" step="0.1"
+               [(ngModel)]="selectedItem.emojiScale" (input)="redraw()" />
+
+        <label>🎨 Filter</label>
+        <div class="anim-pills">
+          <button *ngFor="let ef of emojiFilters"
+                  [class.active]="selectedItem.emojiFilter === ef"
+                  (click)="setEmojiFilter(ef)">
+>
+            {{ ef }}
+          </button>
+        </div>
+
+        <label>🎬 Animation</label>
+        <div class="anim-pills">
+          <button *ngFor="let a of textAnimations"
+                  [class.active]="selectedItem.animation === a"
+                  (click)="setAnimation(a)">
+            {{ a }}
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: FILTERS PANEL -->
+    <aside class="rightbar" *ngIf="ShowFilter">
+      <h3>🎨 Image Filters</h3>
+      <div class="filter-grid">
+        <button *ngFor="let f of imageFilters"
+                [class.active]="activeImageFilter === f.value"
+                (click)="applyImageFilter(f.value)">
+          {{ f.name }}
+        </button>
+      </div>
+    </aside>
+<button (click)="testKey()" 
+  style="position:fixed; bottom:20px; right:20px; 
+         z-index:9999; padding:10px; 
+         background:red; color:white; cursor:pointer">
+  🔑 Test Key
+</button>
+
+
+  </div>
+</div>

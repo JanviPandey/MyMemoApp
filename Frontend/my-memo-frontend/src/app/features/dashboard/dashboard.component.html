@@ -1,0 +1,75 @@
+<div class="dashboard-container">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+      <div class="topbar-left">
+      <div class="topbar-logo-wrap">
+        <img src="assets/images/AJlogo.jpg" class="topbar-logo" alt="AJ" />
+      </div>
+      <div class="topbar-brand">
+        <span class="brand-name">MY MEMO</span>
+      </div>
+    </div>
+    <nav>
+      <ul>
+        <li (click)="navigate('dashboard')" [class.active]="activeTab==='dashboard'">Dashboard</li>
+        <li (click)="onImage()" [class.active]="activeTab==='app-meme-create'">Image Editor</li>
+        <li (click)="onVedio()" [class.active]="activeTab==='video-editor'">Video Editor</li>
+        <li (click)="onmyproject()" [class.active]="activeTab==='projects'">My Projects</li>
+        <li (click)="navigate('templates')" [class.active]="activeTab==='templates'">Templates</li>
+        <li (click)="navigate('media')" [class.active]="activeTab==='media'">My Media</li>
+        <li (click)="('favorites')" [class.active]="activeTab==='favorites'">Favorites</li>
+        <li (click)="navigate('trash')" [class.active]="activeTab==='trash'">Trash</li>
+        <li (click)="onProfile()" [class.active]="activeTab==='profile'">Profile</li>
+        <li (click)="navigate('settings')" [class.active]="activeTab==='settings'">Settings</li>
+        <li (click)="logout()">Logout</li>
+      </ul>
+    </nav>
+    <div class="upgrade">
+      <button class="btn-upgrade">🚀 Upgrade Now</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header>
+      <h1>Welcome back, Janvi! 👋</h1>
+      <div class="profile">
+        <img [src]="user?.profileImage || 'assets/profile.jpg'">
+
+<span>{{user?.username}}</span>
+        <span class="notifications">🔔 2</span>
+      </div>
+    </header>
+
+    <section class="cards">
+      <div class="card image-editor">
+        <div class="icon">🖼️</div>
+        <h2>Image Editor</h2>
+        <button class="btn-primary" (click)="onImage()">+ Create New</button>
+      </div>
+      <div class="card video-editor">
+        <div class="icon">🎬</div>
+        <h2>Video Editor</h2>
+        <button class="btn-primary" (click)="onVedio()">+ Create New</button>
+      </div>
+    </section>
+
+    <section class="recent">
+      <h2>Recent Images</h2>
+      <div class="grid">
+        <div class="thumb" *ngFor="let img of recentImages">
+          <img [src]="img.url" alt="{{img.name}}">
+          <p>{{img.name}} ({{img.timestamp}})</p>
+        </div>
+      </div>
+
+      <h2>Recent Videos</h2>
+      <div class="grid">
+        <div class="thumb" *ngFor="let vid of recentVideos">
+          <video [src]="vid.url" controls></video>
+          <p>{{vid.name}} ({{vid.timestamp}})</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>

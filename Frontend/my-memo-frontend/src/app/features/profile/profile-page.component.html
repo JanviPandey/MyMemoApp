@@ -1,0 +1,76 @@
+<div class="profile-page">
+
+  <!-- Back Button -->
+  <button class="back-btn" (click)="goBack()">
+    ← Back to Dashboard
+  </button>
+
+  <!-- Profile Card -->
+  <div class="profile-card">
+
+    <!-- Top Section -->
+    <div class="profile-top">
+
+    <div class="profile-image-section">
+
+  <input
+    type="file"
+    id="uploadImage"
+    hidden
+    (change)="onImageChange($event)"
+  >
+
+  <label for="uploadImage" class="profile-upload">
+
+    <img
+      [src]="profileImage"
+      alt="profile"
+      class="profile-image"
+    >
+
+    <div class="upload-overlay">
+      📷
+    </div>
+
+  </label>
+
+</div>
+
+      <div class="profile-info">
+        <h1>Janvi Pandey</h1>
+
+        <p class="bio">
+          ✨ Creative developer building MY MEMO — an AI powered
+          meme & video creation platform for creators.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Form -->
+    <div class="profile-form">
+
+      <div class="input-group">
+        <label>Username</label>
+        <input type="text" [(ngModel)]="username">
+      </div>
+
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="email">
+      </div>
+
+      <div class="input-group">
+        <label>New Password</label>
+        <input type="password" [(ngModel)]="password">
+      </div>
+
+      <button class="save-btn" (click)="updateProfile()">
+        Update Profile
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

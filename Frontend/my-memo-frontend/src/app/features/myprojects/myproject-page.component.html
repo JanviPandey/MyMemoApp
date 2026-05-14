@@ -1,0 +1,95 @@
+<div class="projects-page">
+
+  <!-- TOP BAR -->
+  <div class="top-section">
+
+    <!-- BACK BUTTON -->
+    <button class="back-btn" (click)="goBack()">
+      ← Back
+    </button>
+
+    <div>
+      <h1>📁 My Projects</h1>
+      <p>Create folders and manage your meme, image & video projects</p>
+    </div>
+
+  </div>
+
+  <!-- CREATE PROJECT -->
+  <div class="create-project-card">
+
+    <input
+      type="text"
+      [(ngModel)]="projectName"
+      placeholder="Enter Project Folder Name"
+    />
+
+    <button (click)="createProject()">
+      + Create Folder
+    </button>
+
+  </div>
+
+  <!-- PROJECT LIST -->
+  <div class="project-grid">
+
+    <div class="project-card" *ngFor="let project of projects">
+
+      <!-- HEADER -->
+      <div class="project-header">
+
+        <div>
+          <h2>📂 {{ project.name }}</h2>
+          <span>{{ project.createdAt }}</span>
+        </div>
+
+        <button class="fav-btn">
+          ⭐
+        </button>
+
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="project-actions">
+
+        <!-- IMAGE -->
+        <div class="action-box image-box"
+             (click)="openImageEditor(project)">
+          🖼️
+          <p>Image</p>
+        </div>
+
+        <!-- VIDEO -->
+        <div class="action-box video-box"
+             (click)="openVideoEditor(project)">
+          🎬
+          <p>Video</p>
+        </div>
+
+        <!-- AUDIO -->
+        <div class="action-box audio-box">
+          🎵
+          <p>Audio</p>
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="project-footer">
+
+        <button class="open-btn">
+          Open Folder
+        </button>
+
+        <button class="delete-btn"
+                (click)="deleteProject(project.id)">
+          Delete
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
